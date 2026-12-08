@@ -30,7 +30,7 @@ jobs:
           path: release/HoopVision-android.apk
 
   build-ios-ipa:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build iOS IPA
@@ -52,7 +52,7 @@ jobs:
           path: release/HoopVision-iOS-unsigned.ipa
 
   build-macos-dmg:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build macOS DMG
