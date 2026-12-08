@@ -1,0 +1,10 @@
+{
+  "name": "HoopVision 篮球视频战术分析工作室",
+  "short_name": "HoopVision",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b111c",
+  "theme_color": "#0b111c",
+  "orientation": "any",
+  "description": "54+ 国际/NCAA 5v5 篮球技战术动图、本地视频自动分析与战术编辑器"
+}

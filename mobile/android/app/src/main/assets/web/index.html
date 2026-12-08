@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HoopVision" />
+  <meta name="theme-color" content="#0b111c" />
+  <link rel="manifest" href="manifest.json" />
+  <title>HoopVision — 篮球视频战术分析工作室</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">HV</div>
+      <div>
+        <div class="brand-title">HoopVision 篮球视频战术分析工作室</div>
+        <div class="brand-sub">54+ NBA / FIBA / NCAA 5v5 技战术动图 · 本地视频自动识别 · 零云端存储</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-view="playbook">5v5 战术库与动图</button>
+      <button class="nav-tab" data-view="analyzer">视频自动战术分析</button>
+      <button class="nav-tab" data-view="editor">5v5 战术编辑器 (增/删/改)</button>
+    </nav>
+
+    <div class="local-badge" id="storageBadge">
+      <span class="local-dot"></span>
+      <span id="storageText">本地桌面软件 · 零云端占用</span>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: 5v5 PLAYBOOK ==================== -->
+  <section id="view-playbook" class="view-section active">
+    <div class="playbook-layout">
+      <!-- Left: Tactic Library -->
+      <aside class="panel">
+        <div class="panel-header">
+          <span class="panel-title">国际 & NCAA 战术库 (<span id="tacticCount">0</span>)</span>
+          <button class="btn btn-primary btn-sm" id="btnNewTacticQuick">+ 新增</button>
+        </div>
+        <input id="tacticSearch" class="input" type="text" placeholder="搜索中英文名、代号、NCAA/FIBA/NBA..." />
+
+        <div class="filter-pills" id="leaguePills">
+          <button class="pill pill-league active" data-league="全部">全部联赛</button>
+          <button class="pill pill-league" data-league="NCAA">NCAA</button>
+          <button class="pill pill-league" data-league="NBA">NBA</button>
+          <button class="pill pill-league" data-league="FIBA">FIBA</button>
+        </div>
+
+        <div class="filter-pills" id="categoryPills">
+          <button class="pill active" data-cat="全部">全部</button>
+          <button class="pill" data-cat="进攻战术">进攻</button>
+          <button class="pill" data-cat="防守战术">防守</button>
+          <button class="pill" data-cat="快攻转换">快攻</button>
+          <button class="pill" data-cat="发球战术">发球</button>
+        </div>
+
+        <div class="tactic-list" id="tacticList"></div>
+
+        <div style="margin-top: 9px; display: flex; gap: 6px;">
+          <button class="btn btn-sm" id="btnBackupExport" style="flex:1;">导出战术库备份</button>
+          <button class="btn btn-sm" id="btnResetDefaults" style="flex:1;">恢复默认 54 套</button>
+        </div>
+      </aside>
+
+      <!-- Center: 5v5 Live Animated Court -->
+      <main class="panel court-stage">
+        <div class="panel-header" style="width: 100%; margin-bottom: 2px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <span class="badge badge-orange" id="stageCode">--</span>
+              <h2 id="stageTitle" style="font-size: 16.5px;">请选择战术</h2>
+              <span class="badge badge-blue" id="stageDefBadge">5v5 攻防轮转</span>
+            </div>
+            <div id="stageSubtitle" style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;"></div>
+          </div>
+          <button class="btn btn-blue btn-sm" id="btnPreviewGif">生成 / 导出 GIF 动图</button>
+        </div>
+
+        <div class="court-canvas-wrap">
+          <canvas id="playbookCanvas" class="court-canvas" width="520" height="450"></canvas>
+        </div>
+
+        <div class="playback-bar">
+          <div style="display:flex; gap:5px; align-items:center;">
+            <button class="btn btn-primary btn-sm" id="btnPlayToggle">▶ 播放 5v5 动图</button>
+            <button class="btn btn-sm" id="btnPrevStep">上一步</button>
+            <button class="btn btn-sm" id="btnNextStep">下一步</button>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; font-size:11.5px;">
+            <label style="display:flex; align-items:center; gap:3px; cursor:pointer;">
+              <input type="checkbox" id="chkDefTrails" checked /> 防守轮转线
+            </label>
+            <select id="playSpeed" class="select" style="width: 68px; padding: 3px 5px; font-size:11.5px;">
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+            <label style="display:flex; align-items:center; gap:3px; cursor:pointer;">
+              <input type="checkbox" id="playLoop" checked /> 循环
+            </label>
+          </div>
+        </div>
+
+        <div class="step-chips" id="stageStepChips"></div>
+        <div class="step-caption" id="stageStepCaption">点击播放查看 5v5 球的传导与防守轮转动画。</div>
+
+        <div class="legend-row">
+          <span class="legend-item"><span class="dot-off"></span> 进攻 (1-5)</span>
+          <span class="legend-item"><span class="dot-def"></span> 防守 (X1-X5 全员轮转)</span>
+          <span class="legend-item"><span class="dot-ball"></span> 篮球</span>
+          <span class="legend-item" style="color:#38bdf8;">━▶ 切入/跑位</span>
+          <span class="legend-item" style="color:#facc15;">〰▶ 运球 / ┳ 掩护</span>
+          <span class="legend-item" style="color:#fb923c;">┅▶ 传球传导</span>
+          <span class="legend-item" style="color:#60a5fa;">┅▶ 防守轮转</span>
+        </div>
+      </main>
+
+      <!-- Right: Details & Signature -->
+      <aside class="panel">
+        <div class="panel-header">
+          <span class="panel-title">战术解析与识别特征</span>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-sm" id="btnEditCurrent">编辑</button>
+            <button class="btn btn-danger btn-sm" id="btnDeleteCurrent">删除</button>
+          </div>
+        </div>
+
+        <div id="detailTags" style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:9px;"></div>
+        <p id="detailSummary" style="font-size:12.5px; color:#cbd5e1; margin-bottom:12px;"></p>
+
+        <div style="margin-bottom: 12px;">
+          <div class="panel-title" style="font-size:12.5px; margin-bottom:5px;">执行要点 (Coaching Points)</div>
+          <ul id="detailPoints" class="list-bullets"></ul>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <div class="panel-title" style="font-size:12.5px; margin-bottom:5px;">变化与破解 (Counters)</div>
+          <ul id="detailCounters" class="list-bullets"></ul>
+        </div>
+
+        <div>
+          <div class="panel-title" style="font-size:12.5px; margin-bottom:6px;">自动视频匹配特征向量（由 5v5 跑位自动推导）</div>
+          <div id="detailSignatureBars"></div>
+          <div id="detailExemplarInfo" style="font-size:11px; color:var(--text-dim); margin-top:6px;"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: VIDEO AUTO ANALYZER ==================== -->
+  <section id="view-analyzer" class="view-section">
+    <div class="upload-card">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">导入本地比赛视频 — 自动匹配 54+ 技战术库</span>
+          <span class="badge badge-green">纯本地引擎 · 零上传</span>
+        </div>
+        <div class="dropzone" id="videoDropzone">
+          <input type="file" id="videoFileInput" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden />
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">点击选择或拖入本地篮球比赛视频</div>
+          <div style="font-size: 11.5px; color: var(--text-muted);" id="selectedFileText">
+            支持 MP4 / MOV / WebM · 视频仅在本地内存解码，不上传任何云端服务器
+          </div>
+        </div>
+
+        <div class="form-row-3" style="margin-top: 10px;">
+          <div>
+            <label class="form-label">主队名称</label>
+            <input id="inputTeamName" class="input" value="主队" />
+          </div>
+          <div>
+            <label class="form-label">客队名称</label>
+            <input id="inputOppName" class="input" value="客队" />
+          </div>
+          <div>
+            <label class="form-label">战术库匹配范围</label>
+            <select id="analysisScope" class="select">
+              <option value="all">全部战术库（攻+防）</option>
+              <option value="offense">仅匹配进攻/快攻/发球</option>
+              <option value="defense">仅匹配防守体系</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top: 11px; gap: 10px;">
+          <span id="analysisProgressText" style="font-size:11.5px; color:var(--text-muted);">
+            将实时比对当前战术库中全部 <strong id="matchLibCount">54</strong> 套战术
+          </span>
+          <button class="btn btn-primary" id="btnRunAnalysis" disabled>开始本地自动分析</button>
+        </div>
+        <div class="progress-bar-wrap" id="analysisProgressWrap" style="display:none;">
+          <div class="progress-bar-fill" id="analysisProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">本地分析历史记录</span>
+          <span class="badge" id="historyCount">0 条</span>
+        </div>
+        <div id="analysisHistoryList" style="max-height: 220px; overflow-y: auto; display:flex; flex-direction:column; gap:7px;">
+          <div style="font-size:12px; color:var(--text-dim);">暂无分析记录，请导入本地视频开始自动分析。</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="analysisResultArea" style="display:none;">
+      <div class="kpi-row">
+        <div class="kpi-box"><div class="kpi-label">识别战术回合</div><div class="kpi-val" id="kpiSegments">0</div></div>
+        <div class="kpi-box"><div class="kpi-label">节奏指数 (Tempo)</div><div class="kpi-val" id="kpiTempo" style="color:var(--accent);">0%</div></div>
+        <div class="kpi-box"><div class="kpi-label">空间拉开度</div><div class="kpi-val" id="kpiSpread" style="color:var(--blue);">0%</div></div>
+        <div class="kpi-box"><div class="kpi-label">球传导活跃度</div><div class="kpi-val" id="kpiBallMove" style="color:var(--green);">0%</div></div>
+      </div>
+
+      <div class="analysis-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title" id="resVideoTitle">视频回放与战术时间轴</span>
+            <button class="btn btn-sm" id="btnExportReport">导出本地战报 (.md)</button>
+          </div>
+          <video id="analysisVideoPlayer" class="video-player" controls></video>
+          <div id="noVideoNotice" style="display:none; padding:24px; text-align:center; background:#0d1522; border-radius:8px; color:var(--text-muted); font-size:12px;">
+            此记录来自历史归档（为节省硬盘未复制原视频文件）。如需视频同步回放，请重新选择原本地视频文件。
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:7px;">
+            点击彩色战术时间轴片段跳转回放，右侧同步演示战术库中对应战术的 5v5 标准动图：
+          </div>
+          <div class="timeline-track" id="analysisTimeline"></div>
+        </div>
+
+        <div class="panel" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="panel-header" style="margin-bottom:0;">
+            <span class="panel-title">同步对照：匹配战术 5v5 动图</span>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <span class="badge badge-orange" id="syncedTacticBadge">--</span>
+              <button class="btn btn-sm" id="btnJumpToPlaybook">查看详情</button>
+            </div>
+          </div>
+          <div class="court-canvas-wrap" style="padding:5px;">
+            <canvas id="syncedCourtCanvas" class="court-canvas" width="420" height="330"></canvas>
+          </div>
+          <div>
+            <div class="panel-title" style="font-size:12.5px; margin-bottom:4px;">AI 球探洞察</div>
+            <ul id="resInsights" class="list-bullets"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom: 14px;">
+        <div class="panel-header">
+          <span class="panel-title">逐回合匹配明细（人工改标将自动写入该战术样本库，提升后续匹配准确度）</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="segments-table">
+            <thead>
+              <tr>
+                <th>时间段</th>
+                <th>节奏</th>
+                <th>匹配战术（可从 54+ 战术库复核改标）</th>
+                <th>匹配度 / 候选</th>
+                <th>主导热区</th>
+                <th>分析师备注</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="segmentsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="analysis-grid">
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">球队战术频次分布 & 球场热区占比</span></div>
+          <div style="margin-bottom:14px;">
+            <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">技战术占比</div>
+            <div id="tacticBreakdownBars"></div>
+          </div>
+          <div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">球场运动热区</div>
+            <div id="zoneDistributionBars"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">视频运动能量热力图 (Motion Heatmap)</span>
+            <span class="badge">逐帧光流差分</span>
+          </div>
+          <img id="resHeatmapImg" class="heatmap-img" alt="运动热力图" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: 5v5 TACTIC EDITOR ==================== -->
+  <section id="view-editor" class="view-section">
+    <div class="editor-layout">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title" id="editorHeading">新增 5v5 自定义战术</span>
+          <button class="btn btn-sm" id="btnEditorReset">新建空白</button>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">战术代号 (Code)*</label>
+            <input id="edCode" class="input" placeholder="如：NCAA-5Out" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">分类</label>
+            <select id="edCategory" class="select">
+              <option value="进攻战术">进攻战术</option>
+              <option value="防守战术">防守战术</option>
+              <option value="快攻转换">快攻转换</option>
+              <option value="发球战术">发球战术</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">中文名称*</label>
+          <input id="edNameZh" class="input" placeholder="如：五外拉空延时配合" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">英文国际标准名*</label>
+          <input id="edNameEn" class="input" placeholder="如：5-Out Motion Delay" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">球场类型</label>
+            <select id="edCourt" class="select">
+              <option value="half">半场 (Half Court)</option>
+              <option value="full">全场 (Full Court)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">难度</label>
+            <select id="edDifficulty" class="select">
+              <option value="基础">基础</option>
+              <option value="中级" selected>中级</option>
+              <option value="高级">高级</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">5v5 防守体系（自动轮转）</label>
+            <select id="edDefScheme" class="select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">挡拆防守策略</label>
+            <select id="edCoverage" class="select"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">适用联赛</label>
+          <div class="check-pills">
+            <label class="check-pill"><input type="checkbox" class="ed-league" value="NCAA" checked /> NCAA</label>
+            <label class="check-pill"><input type="checkbox" class="ed-league" value="NBA" checked /> NBA</label>
+            <label class="check-pill"><input type="checkbox" class="ed-league" value="FIBA" checked /> FIBA</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">标签（逗号分隔）</label>
+          <input id="edTags" class="input" placeholder="NCAA, 空间, 无球掩护" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">战术简介</label>
+          <textarea id="edSummary" class="textarea" placeholder="描述球的传导逻辑与人员轮转..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">执行要点（每行一条）</label>
+          <textarea id="edPoints" class="textarea"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">变化与破解（每行一条）</label>
+          <textarea id="edCounters" class="textarea"></textarea>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="btn btn-primary" id="btnSaveTactic" style="flex:1;">保存到本地战术库</button>
+          <button class="btn btn-danger" id="btnDeleteInEditor" style="display:none;">删除</button>
+        </div>
+      </div>
+
+      <!-- Right: 5v5 Step Choreography -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">5v5 多步骤可视化编排（直接拖动 1-5 进攻球员，X1-X5 自动轮转，也可手动微调防守）</span>
+          <button class="btn btn-blue btn-sm" id="btnEditorPreview">▶ 试播 5v5 动图</button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:9px; align-items:center;">
+          <div id="editorStepTabs" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+          <button class="btn btn-sm" id="btnAddStep">+ 复制并新增下一步</button>
+          <button class="btn btn-danger btn-sm" id="btnDelStep">删除当前步</button>
+        </div>
+
+        <div class="form-row-2" style="margin-bottom:8px;">
+          <div>
+            <label class="form-label">步骤标题</label>
+            <input id="edStepTitle" class="input" />
+          </div>
+          <div>
+            <label class="form-label">持续时长 (毫秒)</label>
+            <input id="edStepDur" class="input" type="number" min="400" max="5000" step="100" value="1500" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">步骤解说（描述球传导与球员轮转）</label>
+          <input id="edStepDesc" class="input" />
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 225px; gap:12px; align-items:start;">
+          <div class="court-canvas-wrap">
+            <canvas id="editorCanvas" class="court-canvas" width="520" height="450"></canvas>
+          </div>
+
+          <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:8px; padding:11px; display:flex; flex-direction:column; gap:10px;">
+            <div>
+              <label class="form-label">当前步骤持球人 (球的传导)</label>
+              <select id="edHolder" class="select">
+                <option value="1">1 号控卫</option>
+                <option value="2">2 号分卫</option>
+                <option value="3">3 号小前</option>
+                <option value="4">4 号大前</option>
+                <option value="5">5 号中锋</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="form-label">当前步骤掩护人 (T型符号)</label>
+              <div class="check-pills" id="edScreenChecks">
+                <label class="check-pill"><input type="checkbox" value="1" /> 1</label>
+                <label class="check-pill"><input type="checkbox" value="2" /> 2</label>
+                <label class="check-pill"><input type="checkbox" value="3" /> 3</label>
+                <label class="check-pill"><input type="checkbox" value="4" /> 4</label>
+                <label class="check-pill"><input type="checkbox" value="5" /> 5</label>
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label">终结出手人 (投篮弧线)</label>
+              <select id="edShooter" class="select">
+                <option value="">无（传导/跑位阶段）</option>
+                <option value="1">1 号出手</option>
+                <option value="2">2 号出手</option>
+                <option value="3">3 号出手</option>
+                <option value="4">4 号出手</option>
+                <option value="5">5 号出手</option>
+              </select>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:8px;">
+              <div class="form-label">选中球员信息</div>
+              <div id="edSelectedInfo" style="font-size:11.5px; color:var(--text-muted); margin-bottom:7px;">
+                拖动球场上任意进攻(1-5)或防守(X1-X5)球员调整站位。
+              </div>
+              <button class="btn btn-sm" id="btnResetStepDef" style="width:100%;">恢复本步防守自动轮转</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GIF Preview Modal -->
+  <div class="modal-backdrop" id="gifModal">
+    <div class="modal-card">
+      <div class="panel-header">
+        <span class="panel-title" id="gifModalTitle">5v5 战术 GIF 动图预览</span>
+        <button class="btn btn-sm" id="btnCloseGifModal">关闭</button>
+      </div>
+      <div style="text-align:center; background:#0b111c; border-radius:8px; padding:10px; border:1px solid var(--border);">
+        <img id="gifModalImg" src="" alt="5v5 战术 GIF 动图" style="max-width:100%; max-height:460px; border-radius:6px;" />
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:11px;">
+        <span style="font-size:11.5px; color:var(--text-muted);">纯本地实时编码生成，无需联网</span>
+        <button id="btnSaveGifFile" class="btn btn-primary btn-sm">保存 GIF 文件到本地</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/tactics-data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/court.js"></script>
+  <script src="js/gif.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/video-analyzer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

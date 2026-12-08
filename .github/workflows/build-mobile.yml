@@ -1,0 +1,83 @@
+name: Build & Publish All Installers (Android APK, iOS IPA, macOS DMG)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build Android APK
+        run: |
+          mkdir -p mobile/android/app/src/main/assets/web release
+          cp -R web/. mobile/android/app/src/main/assets/web/
+          cd mobile/android
+          gradle assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../../release/HoopVision-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoopVision-android.apk
+          path: release/HoopVision-android.apk
+
+  build-ios-ipa:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS IPA
+        run: |
+          brew install xcodegen
+          mkdir -p mobile/ios/Resources/web release
+          cp -R web/. mobile/ios/Resources/web/
+          cd mobile/ios
+          xcodegen generate
+          xcodebuild -project HoopVisioniOS.xcodeproj -scheme HoopVisioniOS -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p build/Payload
+          cp -R build/Build/Products/Release-iphoneos/HoopVision.app build/Payload/
+          cd build && zip -qr ../../../release/HoopVision-iOS-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoopVision-iOS-unsigned.ipa
+          path: release/HoopVision-iOS-unsigned.ipa
+
+  build-macos-dmg:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build macOS DMG
+        run: bash macos/build-mac-app.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoopVision-macOS-arm64.dmg
+          path: release/HoopVision-macOS-arm64.dmg
+
+  publish-release:
+    needs: [build-android-apk, build-ios-ipa, build-macos-dmg]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create Public Download Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.0-latest
+          name: "HoopVision 篮球视频战术分析工作室 v2.0 (Android / iOS / macOS)"
+          body: |
+            ### 54+ NBA / FIBA / NCAA 5v5 技战术动图 · 本地视频自动识别 · 零云端存储
+            - **安卓手机安装包**：`HoopVision-android.apk`（下载后直接点击安装）
+            - **苹果手机安装包**：`HoopVision-iOS-unsigned.ipa`（配合 AltStore / Sideloadly / 爱思助手签名安装）
+            - **Mac 桌面安装包**：`HoopVision-macOS-arm64.dmg`（打开拖入应用程序即可）
+          files: artifacts/*

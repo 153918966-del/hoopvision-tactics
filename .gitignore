@@ -1,0 +1,10 @@
+local_data/
+__pycache__/
+*.pyc
+.DS_Store
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/ios/build/
+mobile/ios/*.xcodeproj/
+release/*.app/

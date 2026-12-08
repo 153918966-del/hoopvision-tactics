@@ -1,0 +1,23 @@
+name: HoopVisioniOS
+options:
+  bundleIdPrefix: com.hoopvision
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  HoopVisioniOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources/web
+        type: folder
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hoopvision.tactics.ios
+        PRODUCT_NAME: HoopVision
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
